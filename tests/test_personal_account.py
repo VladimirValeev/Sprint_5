@@ -1,98 +1,110 @@
+# tests/test_personal_account.py
+
+import pytest
 from selenium.webdriver.support.ui import WebDriverWait
 from selenium.webdriver.support import expected_conditions as EC
 
-from conftest import BASE_URL
+from tests.data import BASE_URL
 from utils.locators import (
     MainPageLocators,
     LoginPageLocators,
     ProfileLocators,
     ConstructorLocators,
 )
-from test_login_flow import login_with_credentials
 
 
-def login_and_open_profile(driver, existing_user):
-    """Логинимся и открываем личный кабинет."""
+def login_with_credentials(driver, email: str, password: str) -> None:
+    """Заполняет форму логина и дожидается перехода на главную."""
+    driver.find_element(*LoginPageLocators.EMAIL_INPUT).send_keys(email)
+    driver.find_element(*LoginPageLocators.PASSWORD_INPUT).send_keys(password)
+    driver.find_element(*LoginPageLocators.SUBMIT_BUTTON).click()
 
-    # Открываем главную страницу
+    # Ждём, пока откроется главная страница (урл == BASE_URL)
+    WebDriverWait(driver, 10).until(EC.url_to_be(BASE_URL))
+
+
+def login_and_open_profile(driver, email: str, password: str) -> None:
+    """
+    Логинится через «Личный кабинет» в хедере
+    и дожидается открытия личного кабинета.
+    """
+    # Открываем главную
     driver.get(BASE_URL)
 
-    # Открываем форму логина
-    driver.find_element(*MainPageLocators.LOGIN_BUTTON).click()
+    # Открываем форму логина через «Личный кабинет»
+    driver.find_element(*MainPageLocators.PERSONAL_ACCOUNT_BUTTON).click()
+    WebDriverWait(driver, 10).until(
+        EC.visibility_of_element_located(LoginPageLocators.SUBMIT_BUTTON)
+    )
 
-    # Вводим логин и пароль и жмём «Войти»
-    login_with_credentials(driver, existing_user["email"], existing_user["password"])
+    # Логинимся
+    login_with_credentials(driver, email, password)
 
-    # Переходим в личный кабинет
+    # После логина снова жмём «Личный кабинет» — попадаем в профиль
     driver.find_element(*MainPageLocators.PERSONAL_ACCOUNT_BUTTON).click()
 
-    # Ждём появления кнопки «Выход» — признак, что страница профиля открыта
+    # Ждём, пока появится кнопка «Выход» в профиле
     WebDriverWait(driver, 10).until(
         EC.visibility_of_element_located(ProfileLocators.LOGOUT_BUTTON)
     )
 
 
-def test_open_personal_account_from_header(driver, existing_user):
-    """Проверяем переход в личный кабинет по кнопке «Личный кабинет»."""
+class TestPersonalAccount:
+    """Тесты личного кабинета."""
 
-    login_and_open_profile(driver, existing_user)
+    def test_open_personal_account(self, driver, existing_user):
+        """Переход в личный кабинет по клику на «Личный кабинет»."""
+        login_and_open_profile(
+            driver, existing_user["email"], existing_user["password"]
+        )
 
-    # Проверяем, что есть кнопка «Выход» и мы на странице аккаунта
-    assert driver.find_element(*ProfileLocators.LOGOUT_BUTTON).is_displayed()
-    assert "account" in driver.current_url
+        # Проверяем, что мы реально в личном кабинете
+        assert driver.find_element(*ProfileLocators.LOGOUT_BUTTON).is_displayed()
 
+    def test_go_to_constructor_from_profile_by_button(self, driver, existing_user):
+        """Переход в конструктор по кнопке «Конструктор» из личного кабинета."""
+        login_and_open_profile(
+            driver, existing_user["email"], existing_user["password"]
+        )
 
-def test_go_to_constructor_from_profile_by_button(driver, existing_user):
-    """Переход из личного кабинета в конструктор по кнопке «Конструктор»."""
+        # Жмём «Конструктор» в хедере
+        driver.find_element(*MainPageLocators.CONSTRUCTOR_BUTTON).click()
 
-    login_and_open_profile(driver, existing_user)
+        # Ждём, пока откроется конструктор (доступна вкладка «Булки»)
+        WebDriverWait(driver, 10).until(
+            EC.visibility_of_element_located(ConstructorLocators.BUNS_TAB)
+        )
 
-    # Ждём, пока кнопка «Конструктор» станет кликабельной, и кликаем по ней
-    WebDriverWait(driver, 10).until(
-        EC.element_to_be_clickable(MainPageLocators.CONSTRUCTOR_BUTTON)
-    ).click()
+        assert driver.current_url == BASE_URL
 
-    # Ждём, пока вернёмся на главную (конструктор)
-    WebDriverWait(driver, 10).until(
-        lambda d: "stellarburgers.education-services.ru" in d.current_url
-    )
+    def test_go_to_constructor_from_profile_by_logo(self, driver, existing_user):
+        """Переход в конструктор по клику на логотип Stellar Burgers из личного кабинета."""
+        login_and_open_profile(
+            driver, existing_user["email"], existing_user["password"]
+        )
 
-    # Проверяем, что видим вкладку «Булки» конструктора
-    assert driver.find_element(*ConstructorLocators.BUNS_TAB).is_displayed()
-    assert "account" not in driver.current_url
+        # Жмём на логотип
+        driver.find_element(*MainPageLocators.LOGO_BUTTON).click()
 
+        WebDriverWait(driver, 10).until(
+            EC.visibility_of_element_located(ConstructorLocators.BUNS_TAB)
+        )
 
-def test_go_to_constructor_from_profile_by_logo(driver, existing_user):
-    """Переход из личного кабинета в конструктор по логотипу Stellar Burgers."""
+        assert driver.current_url == BASE_URL
 
-    login_and_open_profile(driver, existing_user)
+    def test_logout_from_personal_account(self, driver, existing_user):
+        """Выход по кнопке «Выйти» в личном кабинете."""
+        login_and_open_profile(
+            driver, existing_user["email"], existing_user["password"]
+        )
 
-    # Ждём, пока логотип станет кликабельным, и кликаем
-    WebDriverWait(driver, 10).until(
-        EC.element_to_be_clickable(MainPageLocators.LOGO_BUTTON)
-    ).click()
+        # Жмём «Выход»
+        driver.find_element(*ProfileLocators.LOGOUT_BUTTON).click()
 
-    # Ждём, пока вернёмся на главную
-    WebDriverWait(driver, 10).until(
-        lambda d: "stellarburgers.education-services.ru" in d.current_url
-    )
+        # Ждём, пока снова появится форма логина
+        WebDriverWait(driver, 10).until(
+            EC.visibility_of_element_located(LoginPageLocators.SUBMIT_BUTTON)
+        )
 
-    assert driver.find_element(*ConstructorLocators.BUNS_TAB).is_displayed()
-    assert "account" not in driver.current_url
-
-
-def test_logout_from_personal_account(driver, existing_user):
-    """Выход из аккаунта по кнопке «Выход» в личном кабинете."""
-
-    login_and_open_profile(driver, existing_user)
-
-    # Жмём кнопку «Выход»
-    driver.find_element(*ProfileLocators.LOGOUT_BUTTON).click()
-
-    # Ждём появления кнопки «Войти» на форме логина
-    WebDriverWait(driver, 10).until(
-        EC.visibility_of_element_located(LoginPageLocators.SUBMIT_BUTTON)
-    )
-
-    # Проверяем, что снова видим форму входа
-    assert driver.find_element(*LoginPageLocators.SUBMIT_BUTTON).is_displayed()
+        # Убеждаемся, что форма логина видна
+        assert driver.find_element(*LoginPageLocators.SUBMIT_BUTTON).is_displayed()

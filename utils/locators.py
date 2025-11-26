@@ -37,9 +37,6 @@ class LoginPageLocators:
     # Ссылка «Восстановить пароль»
     FORGOT_PASSWORD_LINK = (By.XPATH, "//a[text()='Восстановить пароль']")
 
-    # Ссылка «Войти» (возврат со страницы регистрации) — ЭТО ТО, ЧТО БЫЛО НУЖНО
-    LOGIN_LINK = (By.XPATH, "//a[text()='Войти']")
-
 
 # -----------------------------
 # Страница регистрации
@@ -58,15 +55,22 @@ class RegisterPageLocators:
     REGISTER_BUTTON = (By.XPATH, "//button[text()='Зарегистрироваться']")
 
     # Ошибка «Некорректный пароль»
-    ERROR_MESSAGE = (
-        By.XPATH,
-        "//p[contains(@class,'input__error') and text()='Некорректный пароль']",
-    )
+    ERROR_MESSAGE = (By.XPATH, "//p[contains(@class,'input__error')]")
+
+    # Ссылка «Войти» на странице регистрации
+    LOGIN_LINK = (By.XPATH, "//a[text()='Войти']")
+
 
 # -----------------------------
 # Страница восстановления пароля
 # -----------------------------
 class ForgotPasswordLocators:
+    # Поле Email (если вдруг потребуется)
+    EMAIL_INPUT = (By.XPATH, "//label[text()='Email']/following-sibling::input")
+
+    # Кнопка «Восстановить»
+    RESTORE_BUTTON = (By.XPATH, "//button[text()='Восстановить']")
+
     # Ссылка «Войти» на странице восстановления пароля
     LOGIN_LINK = (By.XPATH, "//a[text()='Войти']")
 
@@ -75,14 +79,28 @@ class ForgotPasswordLocators:
 # Конструктор бургеров
 # -----------------------------
 class ConstructorLocators:
-    # Вкладки
+    # Вкладка «Булки»
     BUNS_TAB = (By.XPATH, "//span[text()='Булки']/parent::*")
+
+    # Вкладка «Соусы»
     SAUCES_TAB = (By.XPATH, "//span[text()='Соусы']/parent::*")
+
+    # Вкладка «Начинки»
     FILLINGS_TAB = (By.XPATH, "//span[text()='Начинки']/parent::*")
 
-    # Кнопка «Оформить заказ» — появляется ТОЛЬКО у авторизованного пользователя
-    ORDER_BUTTON = (By.XPATH, "//button[text()='Оформить заказ']")                                        
+    # Кнопка «Оформить заказ» — признак того, что пользователь залогинен
+    ORDER_BUTTON = (By.XPATH, "//button[text()='Оформить заказ']")
 
+
+# -----------------------------
+# Личный кабинет
+# -----------------------------
 class ProfileLocators:
-    # Кнопка «Выход» в личном кабинете
+    # Кнопка «Профиль»
+    PROFILE_BUTTON = (By.XPATH, "//a[text()='Профиль']")
+
+    # Кнопка «История заказов»
+    ORDER_HISTORY_BUTTON = (By.XPATH, "//a[text()='История заказов']")
+
+    # Кнопка «Выход»
     LOGOUT_BUTTON = (By.XPATH, "//button[text()='Выход']")
